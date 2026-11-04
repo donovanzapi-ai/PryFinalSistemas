@@ -1,12 +1,17 @@
 package com.example.demo.controllers;
 
 import com.example.demo.models.EstatusCuenta;
+import com.example.demo.models.Usuario;
+import com.example.demo.repositories.EstatusCuentaRepository;
+import com.example.demo.repositories.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/estatus-cuenta")
@@ -15,9 +20,30 @@ public class EstatusCuentaController {
     @Autowired
     private EstatusCuentaRepository repository;
 
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
     @GetMapping
     public List<EstatusCuenta> obtenerTodos() {
         return repository.findAll();
+    }
+
+    @GetMapping("/{id}/usuarios")
+    public ResponseEntity<Set<Usuario>> obtenerUsuarios(@PathVariable Long id) {
+        return repository.findById(id)
+                .map(estatus -> ResponseEntity.ok(estatus.getUsuarios()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{id}/usuarios")
+    public ResponseEntity<Usuario> crearUsuario(@PathVariable Long id, @RequestBody Usuario usuario) {
+        Optional<EstatusCuenta> estatus = repository.findById(id);
+        if (estatus.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        usuario.setId(null);
+        usuario.setEstatusCuenta(estatus.get());
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioRepository.save(usuario));
     }
 
     @PostMapping
@@ -42,10 +68,14 @@ public class EstatusCuentaController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        if (repository.existsById(id)) {
-            repository.deleteById(id);
-            return ResponseEntity.ok().build();
+        Optional<EstatusCuenta> existente = repository.findById(id);
+        if (existente.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.notFound().build();
+        if (!existente.get().getUsuarios().isEmpty()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+        repository.deleteById(id);
+        return ResponseEntity.ok().build();
     }
 }

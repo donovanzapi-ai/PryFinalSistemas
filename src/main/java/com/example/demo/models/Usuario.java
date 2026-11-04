@@ -1,10 +1,14 @@
 package com.example.demo.models;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -26,6 +30,16 @@ public class Usuario {
     private Integer edad;
     private String genero;
     private String intereses;
+
+    @JsonBackReference("estatus")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "estatus_cuenta_id")
+    private EstatusCuenta estatusCuenta;
+
+    @JsonBackReference("plan")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "plan_suscripcion_id")
+    private PlanSuscripcion planSuscripcion;
 
     public Usuario() {
     }
@@ -92,5 +106,21 @@ public class Usuario {
 
     public void setIntereses(String intereses) {
         this.intereses = intereses;
+    }
+
+    public EstatusCuenta getEstatusCuenta() {
+        return estatusCuenta;
+    }
+
+    public void setEstatusCuenta(EstatusCuenta estatusCuenta) {
+        this.estatusCuenta = estatusCuenta;
+    }
+
+    public PlanSuscripcion getPlanSuscripcion() {
+        return planSuscripcion;
+    }
+
+    public void setPlanSuscripcion(PlanSuscripcion planSuscripcion) {
+        this.planSuscripcion = planSuscripcion;
     }
 }

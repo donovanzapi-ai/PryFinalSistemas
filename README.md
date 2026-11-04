@@ -22,3 +22,36 @@ En este repositorio subiremos los archivos de el proyecto.
 	Validacion de datos
 	API
 	Logs
+
+# Diagrama de relaciones
+
+```mermaid
+erDiagram
+    ESTATUS_CUENTA ||--o{ USUARIO : "tiene"
+    PLAN_SUSCRIPCION ||--o{ USUARIO : "tiene"
+
+    ESTATUS_CUENTA {
+        Long id
+        String nombre
+        String descripcion
+    }
+
+    PLAN_SUSCRIPCION {
+        Long id
+        String nombre
+        Double precio
+    }
+
+    USUARIO {
+        Long id
+        String nombre
+        String correo UK
+        String foto
+        String biografia
+        Integer edad
+        String genero
+        String intereses
+        Long estatus_cuenta_id FK
+        Long plan_suscripcion_id FK
+    }
+```
