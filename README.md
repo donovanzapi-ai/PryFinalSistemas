@@ -29,6 +29,22 @@ En este repositorio subiremos los archivos de el proyecto.
 erDiagram
     ESTATUS_CUENTA ||--o{ USUARIO : "tiene"
     PLAN_SUSCRIPCION ||--o{ USUARIO : "tiene"
+    USUARIO ||--|| CUENTA : "se autentica con"
+    USUARIO }o--o{ INTERES : "usuario_intereses"
+
+    CUENTA {
+        Long id
+        String correo UK
+        String passwordHash
+        String rol
+        Long usuario_id FK
+    }
+
+    INTERES {
+        Long id
+        String nombre
+        String categoria
+    }
 
     ESTATUS_CUENTA {
         Long id
@@ -50,8 +66,13 @@ erDiagram
         String biografia
         Integer edad
         String genero
-        String intereses
         Long estatus_cuenta_id FK
         Long plan_suscripcion_id FK
     }
 ```
+
+# Ejecución
+	API: ./mvnw spring-boot:run (puerto 8080)
+	Swagger: http://localhost:8080/swagger-ui/index.html
+	Sitio web: ver web/README.md
+	Detalle de JWT, Swagger y endpoints: ver CAMBIOS.md

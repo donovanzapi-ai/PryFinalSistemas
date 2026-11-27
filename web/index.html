@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afinidad: conoce a quien comparte lo que te gusta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F2F0FA;--card:#fff;--ink:#1A1633;--muted:#5F5A7B;--line:#D8D3EE;--blue:#3A3AE8;--blue-d:#2B2BB5;--blush:#FFD3DE;--bad:#B3261E}
+*{box-sizing:border-box}
+html{font-family:Figtree,system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.5}
+body{margin:0;min-height:100vh}
+h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,system-ui,sans-serif;line-height:1.08;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:.7rem 1.1rem;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--blue-d)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+label{display:block;font-weight:600;font-size:.9rem;margin:.9rem 0 .3rem}
+input,select,textarea{width:100%;padding:.65rem .75rem;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+textarea{resize:vertical;min-height:84px}
+.msg{min-height:1.4em;margin:.8rem 0 0;font-size:.92rem;color:var(--muted)}
+.msg.err{color:var(--bad);font-weight:600}
+
+#auth{display:grid;grid-template-columns:1.1fr .9fr;gap:3rem;align-items:center;max-width:1080px;margin:0 auto;padding:4rem 1.5rem}
+#auth h1{font-size:clamp(2.4rem,5.5vw,4rem);font-weight:800;letter-spacing:-.02em;max-width:12ch}
+#auth .lead{font-size:1.15rem;color:var(--muted);max-width:34ch;margin:1.2rem 0 2rem}
+.venn{width:100%;max-width:430px;height:auto}
+.venn text{font-family:'Bricolage Grotesque',sans-serif;font-weight:600;font-size:17px}
+.panel{background:var(--card);border-radius:20px;padding:1.6rem;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(26,22,51,.35)}
+.tabs{display:flex;gap:.4rem;border-bottom:1.5px solid var(--line)}
+.tabs button{background:none;border:0;padding:.6rem .9rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--blue)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.panel .btn{width:100%;margin-top:1.2rem}
+
+header.top{display:flex;justify-content:space-between;align-items:center;padding:1rem clamp(1rem,4vw,2.5rem);border-bottom:1.5px solid var(--line);background:var(--card)}
+header.top strong{font-family:'Bricolage Grotesque',sans-serif;font-size:1.4rem;font-weight:800;letter-spacing:-.01em}
+header.top span{margin-right:1rem;color:var(--muted)}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:2rem;max-width:1180px;margin:0 auto;padding:2rem clamp(1rem,4vw,2.5rem) 4rem;align-items:start}
+.layout h2{font-size:1.5rem;margin-bottom:.4rem}
+.sub{color:var(--muted);margin:0 0 1rem;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:.3rem .8rem;font-size:.9rem;cursor:pointer}
+.chip.static{cursor:default}
+.chip[aria-pressed=true],.chip.shared{background:var(--blue);border-color:var(--blue);color:#fff}
+button.chip:hover{border-color:var(--blue)}
+#people{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;margin-top:1rem}
+.card{background:var(--card);border-radius:14px;padding:1.1rem;border:1.5px solid var(--line);display:flex;flex-direction:column;gap:.6rem}
+.card.match{border-color:var(--blue);box-shadow:0 0 0 3px var(--blush)}
+.who{display:flex;gap:.8rem;align-items:center}
+.av{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--blush);display:grid;place-items:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1.1rem;flex:none}
+.card h3{font-size:1.15rem}
+.card .meta{color:var(--muted);font-size:.88rem}
+.card p{margin:0;font-size:.93rem}
+.common{font-weight:600;font-size:.88rem;color:var(--blue-d)}
+.empty{color:var(--muted);padding:1.2rem;border:1.5px dashed var(--line);border-radius:14px}
+
+@media (max-width:860px){#auth{grid-template-columns:1fr;gap:2rem;padding:2rem 1.2rem}.layout{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.venn circle:last-of-type{animation:slide 1.4s .2s cubic-bezier(.2,.8,.2,1) both}@keyframes slide{from{transform:translateX(-90px)}}}
+</style>
+</head>
+<body>
+
+<main id="auth" hidden>
+  <div>
+    <h1>Conoce a quien comparte lo que te gusta.</h1>
+    <p class="lead">Elige tus intereses y mira primero a las personas con más cosas en común contigo.</p>
+    <svg class="venn" viewBox="0 0 360 220" role="img" aria-label="Dos círculos que se cruzan: los intereses en común quedan en el centro">
+      <circle cx="130" cy="110" r="100" fill="#FFD3DE"/>
+      <circle cx="230" cy="110" r="100" fill="#3A3AE8" style="mix-blend-mode:multiply"/>
+      <text x="78" y="114" text-anchor="middle" fill="#1A1633">Senderismo</text>
+      <text x="180" y="102" text-anchor="middle" fill="#fff">Música</text>
+      <text x="180" y="126" text-anchor="middle" fill="#fff">Cine</text>
+      <text x="283" y="114" text-anchor="middle" fill="#fff">Cocina</text>
+    </svg>
+  </div>
+
+  <section class="panel" aria-label="Acceso">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-login" aria-selected="true" aria-controls="f-login">Entrar</button>
+      <button role="tab" id="t-reg" aria-selected="false" aria-controls="f-reg">Crear cuenta</button>
+    </div>
+
+    <form id="f-login" role="tabpanel" aria-labelledby="t-login">
+      <label for="l-correo">Correo</label>
+      <input id="l-correo" name="correo" type="email" autocomplete="email" required>
+      <label for="l-pass">Contraseña</label>
+      <input id="l-pass" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn">Entrar</button>
+    </form>
+
+    <form id="f-reg" role="tabpanel" aria-labelledby="t-reg" hidden>
+      <label for="r-nombre">Nombre</label>
+      <input id="r-nombre" name="nombre" maxlength="100" autocomplete="name" required>
+      <label for="r-correo">Correo</label>
+      <input id="r-correo" name="correo" type="email" autocomplete="email" required>
+      <label for="r-pass">Contraseña (mínimo 8 caracteres)</label>
+      <input id="r-pass" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <div class="row">
+        <div><label for="r-edad">Edad</label><input id="r-edad" name="edad" type="number" min="18" max="120" required></div>
+        <div><label for="r-gen">Género</label>
+          <select id="r-gen" name="genero" required><option>Mujer</option><option>Hombre</option><option>No binario</option><option>Otro</option></select></div>
+      </div>
+      <button class="btn">Crear cuenta</button>
+    </form>
+    <p class="msg" id="auth-msg" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<div id="app" hidden>
+  <header class="top">
+    <strong>Afinidad</strong>
+    <div><span id="who"></span><button class="btn ghost" id="logout">Salir</button></div>
+  </header>
+  <div class="layout">
+    <aside class="panel" aria-label="Mi perfil">
+      <h2>Mi perfil</h2>
+      <p class="sub">Los demás ven esto en Descubrir.</p>
+      <form id="f-perfil">
+        <label for="p-nombre">Nombre</label>
+        <input id="p-nombre" name="nombre" maxlength="100" required>
+        <div class="row">
+          <div><label for="p-edad">Edad</label><input id="p-edad" name="edad" type="number" min="18" max="120" required></div>
+          <div><label for="p-gen">Género</label>
+            <select id="p-gen" name="genero"><option>Mujer</option><option>Hombre</option><option>No binario</option><option>Otro</option></select></div>
+        </div>
+        <label for="p-foto">Foto (enlace a una imagen)</label>
+        <input id="p-foto" name="foto" type="url" maxlength="500" placeholder="https://…">
+        <label for="p-bio">Sobre mí</label>
+        <textarea id="p-bio" name="biografia" maxlength="500"></textarea>
+        <button class="btn">Guardar perfil</button>
+      </form>
+      <label id="lbl-int">Mis intereses</label>
+      <div class="chips" id="chips" role="group" aria-labelledby="lbl-int"></div>
+      <p class="msg" id="app-msg" role="status" aria-live="polite"></p>
+    </aside>
+
+    <section aria-labelledby="h-desc">
+      <h2 id="h-desc">Descubrir</h2>
+      <p class="sub">Ordenadas por intereses en común. Los que compartes aparecen en azul.</p>
+      <div id="people"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+//Configuración
+const API_URL = window.AFINIDAD_API_URL || 'http://localhost:8080';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+const initials = (n) => (n || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+
+const state = {
+  token: sessionStorage.getItem('token'),
+  uid: Number(sessionStorage.getItem('uid')) || null,
+  intereses: [],
+  usuarios: [],
+};
+
+//Peticiones
+async function api(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (auth && state.token) headers.Authorization = 'Bearer ' + state.token;
+  let res;
+  try {
+    res = await fetch(API_URL + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  } catch {
+    throw new Error('No se pudo conectar con la API en ' + API_URL + '. Revisa que esté en ejecución y que CORS permita este sitio.');
+  }
+  if (!res.ok) {
+    if (res.status === 401 && auth && state.token) { logout(); throw new Error('Tu sesión expiró. Inicia sesión de nuevo.'); }
+    const texts = { 400: 'Revisa los datos: alguno no es válido.', 401: 'Correo o contraseña incorrectos.', 403: 'No tienes permiso para hacer esto.', 409: 'Ese correo ya tiene una cuenta. Prueba entrar.' };
+    throw new Error(texts[res.status] || 'La API respondió con error ' + res.status + '.');
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function say(sel, text, isErr) {
+  const el = $(sel);
+  el.textContent = text || '';
+  el.classList.toggle('err', !!isErr);
+}
+
+//Acceso
+function showAuth() {
+  $('#app').hidden = true;
+  $('#auth').hidden = false;
+}
+
+function pickTab(reg) {
+  $('#f-login').hidden = reg;
+  $('#f-reg').hidden = !reg;
+  $('#t-login').setAttribute('aria-selected', String(!reg));
+  $('#t-reg').setAttribute('aria-selected', String(reg));
+  say('#auth-msg', '');
+}
+$('#t-login').onclick = () => pickTab(false);
+$('#t-reg').onclick = () => pickTab(true);
+
+async function login(correo, password) {
+  const r = await api('/auth/login', { method: 'POST', auth: false, body: { correo, password } });
+  state.token = r.accessToken;
+  state.uid = r.usuarioId;
+  sessionStorage.setItem('token', r.accessToken);
+  sessionStorage.setItem('uid', r.usuarioId);
+  await loadApp();
+}
+
+$('#f-login').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = Object.fromEntries(new FormData(e.target));
+  try { await login(b.correo, b.password); } catch (err) { say('#auth-msg', err.message, true); }
+};
+
+$('#f-reg').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = Object.fromEntries(new FormData(e.target));
+  try {
+    await api('/auth/register', { method: 'POST', auth: false,
+      body: { nombre: b.nombre, correo: b.correo, password: b.password, edad: Number(b.edad), genero: b.genero } });
+    await login(b.correo, b.password);
+  } catch (err) { say('#auth-msg', err.message, true); }
+};
+
+function logout() {
+  sessionStorage.clear();
+  state.token = null; state.uid = null;
+  showAuth();
+}
+$('#logout').onclick = logout;
+
+//Aplicación
+async function loadApp() {
+  try {
+    [state.intereses, state.usuarios] = await Promise.all([api('/api/intereses', { auth: false }), api('/api/usuarios')]);
+  } catch (err) { say('#auth-msg', err.message, true); showAuth(); return; }
+  $('#auth').hidden = true;
+  $('#app').hidden = false;
+  fillProfile();
+  render();
+}
+
+const me = () => state.usuarios.find((u) => u.id === state.uid) || { intereses: [] };
+
+function fillProfile() {
+  const u = me();
+  $('#who').textContent = u.nombre || '';
+  $('#p-nombre').value = u.nombre || '';
+  $('#p-edad').value = u.edad || '';
+  $('#p-gen').value = u.genero || 'Otro';
+  $('#p-foto').value = u.foto || '';
+  $('#p-bio').value = u.biografia || '';
+}
+
+//Descubrir
+function avatar(u) {
+  const src = safeUrl(u.foto);
+  return src ? `<img class="av" src="${esc(src)}" alt="" loading="lazy">` : `<span class="av" aria-hidden="true">${esc(initials(u.nombre))}</span>`;
+}
+
+function render() {
+  const mine = new Set(me().intereses.map((i) => i.id));
+  $('#chips').innerHTML = state.intereses.map((i) =>
+    `<button type="button" class="chip" data-id="${i.id}" aria-pressed="${mine.has(i.id)}">${esc(i.nombre)}</button>`).join('');
+
+  const others = state.usuarios
+    .filter((u) => u.id !== state.uid && u.estatusCuenta === 'Activa')
+    .map((u) => ({ u, shared: u.intereses.filter((i) => mine.has(i.id)).length }))
+    .sort((a, b) => b.shared - a.shared || a.u.nombre.localeCompare(b.u.nombre));
+
+  $('#people').innerHTML = others.length ? others.map(({ u, shared }) => `
+    <article class="card ${shared ? 'match' : ''}">
+      <div class="who">${avatar(u)}<div><h3>${esc(u.nombre)}</h3><div class="meta">${esc(u.edad)} años · ${esc(u.genero)}</div></div></div>
+      ${u.biografia ? `<p>${esc(u.biografia)}</p>` : ''}
+      <div class="chips">${u.intereses.map((i) => `<span class="chip static ${mine.has(i.id) ? 'shared' : ''}">${esc(i.nombre)}</span>`).join('')}</div>
+      <div class="common">${shared ? shared + (shared === 1 ? ' interés en común' : ' intereses en común') : 'Aún sin intereses en común'}</div>
+    </article>`).join('')
+    : '<p class="empty">Todavía no hay más perfiles. Crea otra cuenta desde una ventana privada y vuelve a entrar para verla aquí.</p>';
+}
+
+$('#chips').onclick = async (e) => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const on = btn.getAttribute('aria-pressed') === 'true';
+  try {
+    await api(`/api/usuarios/${state.uid}/intereses/${id}`, { method: on ? 'DELETE' : 'PUT' });
+    state.usuarios = await api('/api/usuarios');
+    render();
+    say('#app-msg', on ? 'Interés quitado.' : 'Interés agregado.');
+  } catch (err) { say('#app-msg', err.message, true); }
+};
+
+$('#f-perfil').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = Object.fromEntries(new FormData(e.target));
+  try {
+    await api('/api/usuarios/' + state.uid, { method: 'PUT',
+      body: { nombre: b.nombre, edad: Number(b.edad), genero: b.genero, foto: b.foto || null, biografia: b.biografia || null } });
+    state.usuarios = await api('/api/usuarios');
+    fillProfile();
+    render();
+    say('#app-msg', 'Perfil guardado.');
+  } catch (err) { say('#app-msg', err.message, true); }
+};
+
+if (state.token && state.uid) loadApp(); else showAuth();
+</script>
+</body>
+</html>

@@ -1,10 +1,13 @@
 package com.example.demo.models;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
-import jakarta.persistence.*;
-
 import java.util.HashSet;
 import java.util.Set;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PositiveOrZero;
 
 @Entity
 @Table(name = "planes_suscripcion")
@@ -14,12 +17,14 @@ public class PlanSuscripcion {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank
     private String nombre;
+
+    @PositiveOrZero
     private Double precio;
 
-    @JsonManagedReference("plan")
-    @OneToMany(mappedBy = "planSuscripcion", cascade = { CascadeType.PERSIST, CascadeType.MERGE },
-               fetch = FetchType.EAGER)
+    @JsonIgnore
+    @OneToMany(mappedBy = "planSuscripcion")
     private Set<Usuario> usuarios = new HashSet<>();
 
     public PlanSuscripcion() {}
@@ -35,14 +40,4 @@ public class PlanSuscripcion {
 
     public Set<Usuario> getUsuarios() { return usuarios; }
     public void setUsuarios(Set<Usuario> usuarios) { this.usuarios = usuarios; }
-
-    public void agregarUsuario(Usuario usuario) {
-        usuarios.add(usuario);
-        usuario.setPlanSuscripcion(this);
-    }
-
-    public void quitarUsuario(Usuario usuario) {
-        usuarios.remove(usuario);
-        usuario.setPlanSuscripcion(null);
-    }
 }

@@ -1,10 +1,12 @@
 package com.example.demo.models;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
-import jakarta.persistence.*;
-
 import java.util.HashSet;
 import java.util.Set;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "estatus_cuenta")
@@ -14,12 +16,12 @@ public class EstatusCuenta {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank
     private String nombre;
     private String descripcion;
 
-    @JsonManagedReference("estatus")
-    @OneToMany(mappedBy = "estatusCuenta", cascade = { CascadeType.PERSIST, CascadeType.MERGE },
-               fetch = FetchType.EAGER)
+    @JsonIgnore
+    @OneToMany(mappedBy = "estatusCuenta")
     private Set<Usuario> usuarios = new HashSet<>();
 
     public EstatusCuenta() {}
@@ -35,14 +37,4 @@ public class EstatusCuenta {
 
     public Set<Usuario> getUsuarios() { return usuarios; }
     public void setUsuarios(Set<Usuario> usuarios) { this.usuarios = usuarios; }
-
-    public void agregarUsuario(Usuario usuario) {
-        usuarios.add(usuario);
-        usuario.setEstatusCuenta(this);
-    }
-
-    public void quitarUsuario(Usuario usuario) {
-        usuarios.remove(usuario);
-        usuario.setEstatusCuenta(null);
-    }
 }

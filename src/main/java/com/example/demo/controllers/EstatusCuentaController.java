@@ -1,74 +1,87 @@
 package com.example.demo.controllers;
 
-import com.example.demo.models.EstatusCuenta;
-import com.example.demo.models.Usuario;
-import com.example.demo.repositories.EstatusCuentaRepository;
-import com.example.demo.repositories.UsuarioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.net.URI;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import com.example.demo.dto.Dtos.UsuarioResponse;
+import com.example.demo.models.EstatusCuenta;
+import com.example.demo.repositories.EstatusCuentaRepository;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/estatus-cuenta")
+@PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Estatus de cuenta", description = "Catálogo (lectura pública, escritura ADMIN)")
+@SecurityRequirement(name = "bearerAuth")
 public class EstatusCuentaController {
 
-    @Autowired
-    private EstatusCuentaRepository repository;
+    private final EstatusCuentaRepository repository;
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    public EstatusCuentaController(EstatusCuentaRepository repository) {
+        this.repository = repository;
+    }
 
     @GetMapping
+    @PreAuthorize("permitAll()")
+    @SecurityRequirements
+    @Operation(summary = "Listar estatus")
     public List<EstatusCuenta> obtenerTodos() {
         return repository.findAll();
     }
 
     @GetMapping("/{id}/usuarios")
-    public ResponseEntity<Set<Usuario>> obtenerUsuarios(@PathVariable Long id) {
+    @Transactional(readOnly = true)
+    @Operation(summary = "Usuarios con este estatus (ADMIN)")
+    public ResponseEntity<List<UsuarioResponse>> obtenerUsuarios(@PathVariable Long id) {
         return repository.findById(id)
-                .map(estatus -> ResponseEntity.ok(estatus.getUsuarios()))
+                .map(e -> ResponseEntity.ok(e.getUsuarios().stream().map(UsuarioResponse::from).toList()))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping("/{id}/usuarios")
-    public ResponseEntity<Usuario> crearUsuario(@PathVariable Long id, @RequestBody Usuario usuario) {
-        Optional<EstatusCuenta> estatus = repository.findById(id);
-        if (estatus.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        usuario.setId(null);
-        usuario.setEstatusCuenta(estatus.get());
-        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioRepository.save(usuario));
-    }
-
     @PostMapping
-    public EstatusCuenta crear(@RequestBody EstatusCuenta elemento) {
-        if (elemento.getDescripcion() == null || elemento.getDescripcion().isEmpty()) {
-            elemento.setDescripcion("Estatus asignado al perfil del usuario ratilla");
+    @Operation(summary = "Crear estatus")
+    public ResponseEntity<EstatusCuenta> crear(@Valid @RequestBody EstatusCuenta elemento) {
+        elemento.setId(null);
+        if (elemento.getDescripcion() == null || elemento.getDescripcion().isBlank()) {
+            elemento.setDescripcion("Estatus asignado al perfil del usuario");
         }
-        return repository.save(elemento);
+        EstatusCuenta guardado = repository.save(elemento);
+        return ResponseEntity.created(URI.create("/api/estatus-cuenta/" + guardado.getId())).body(guardado);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EstatusCuenta> actualizar(@PathVariable Long id, @RequestBody EstatusCuenta detalles) {
-        Optional<EstatusCuenta> existente = repository.findById(id);
-        if (existente.isPresent()) {
-            EstatusCuenta actualizado = existente.get();
-            actualizado.setNombre(detalles.getNombre());
-            actualizado.setDescripcion(detalles.getDescripcion());
-            return ResponseEntity.ok(repository.save(actualizado));
-        }
-        return ResponseEntity.notFound().build();
+    @Operation(summary = "Actualizar estatus")
+    public ResponseEntity<EstatusCuenta> actualizar(@PathVariable Long id, @Valid @RequestBody EstatusCuenta detalles) {
+        return repository.findById(id).map(e -> {
+            e.setNombre(detalles.getNombre());
+            e.setDescripcion(detalles.getDescripcion());
+            return ResponseEntity.ok(repository.save(e));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
+    @Operation(summary = "Eliminar estatus", description = "409 si hay usuarios con este estatus.")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        Optional<EstatusCuenta> existente = repository.findById(id);
+        var existente = repository.findById(id);
         if (existente.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -76,6 +89,6 @@ public class EstatusCuentaController {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
         repository.deleteById(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 }
